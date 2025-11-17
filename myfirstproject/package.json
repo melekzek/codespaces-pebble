@@ -1,13 +1,82 @@
 {
-  "name": "myfirstproject",
-  "author": "MakeAwesomeHappen",
-  "version": "1.0.0",
-  "keywords": ["pebble-app"],
-  "private": true,
-  "dependencies": {},
-  "pebble": {
-    "displayName": "myfirstproject",
-    "uuid": "00000000-0000-0000-0000-000000000001",
+    "author": "neo@melekzek.com",
+    "dependencies": {
+        "pebble-clay": "^1.0.2"
+    },
+    "keywords": [],
+    "name": "vague-text-based-with-health",
+    "pebble": {
+        "capabilities": [
+            "configurable",
+            "health"
+        ],
+        "displayName": "vague text based with health",
+        "messageKeys": [
+            "color",
+            "hr",
+            "slider0",
+            "slider1",
+            "slider2",
+            "slider3",
+            "slider4",
+            "input0",
+            "input1",
+            "input2",
+            "input3",
+            "input4",
+            "input5",
+            "itis",
+            "youare",
+            "align",
+            "roughly",
+            "digital"
+        ],
+        "projectType": "native",
+        "resources": {
+            "media": [
+                {
+                    "file": "images/screenshot",
+                    "name": "IMAGE_FRONT",
+                    "targetPlatforms": null,
+                    "type": "png"
+                },
+                {
+                    "characterRegex": "[0-9:]",
+                    "file": "fonts/balooHuge",
+                    "name": "FONT_BALOO_52",
+                    "targetPlatforms": null,
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[a-z]",
+                    "file": "fonts/baloo18",
+                    "name": "FONT_BALOO_20",
+                    "targetPlatforms": null,
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[a-z]",
+                    "file": "fonts/baloo20",
+                    "name": "FONT_BALOO_22",
+                    "targetPlatforms": null,
+                    "type": "font"
+                },
+                {
+                    "file": "fonts/baloo_small",
+                    "name": "FONT_BALOO_14",
+                    "targetPlatforms": null,
+                    "type": "font"
+                },
+                {
+                    "characterRegex": "[a-z\\:0-9]",
+                    "file": "fonts/baloo",
+                    "name": "FONT_BALOO_26",
+                    "targetPlatforms": null,
+                    "trackingAdjust": 1,
+                    "type": "font"
+                }
+            ]
+        },
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
@@ -16,15 +85,11 @@
       "chalk",
       "diorite",
       "emery"
-    ],
-    "watchapp": {
-      "watchface": false
+        ],
+        "uuid": "0b7c1f74-4708-459d-8c2f-0d5d8031f22d",
+        "watchapp": {
+            "watchface": true
+        }
     },
-    "messageKeys": [
-      "dummy"
-    ],
-    "resources": {
-      "media": []
-    }
-  }
+    "version": "1.1.0"
 }
