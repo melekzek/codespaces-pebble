@@ -70,7 +70,7 @@
                     "type": "font"
                 },
                 {
-                    "characterRegex": "[a-z\\:0-9]",
+                    "characterRegex": "[a-z\\:A-Z\\:0-9]",
                     "file": "fonts/baloo.ttf",
                     "name": "FONT_BALOO_26",
                     "targetPlatforms": null,

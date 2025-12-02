@@ -1,139 +1,6 @@
 #include <pebble.h>
-
-// Persistent storage key
-#define SETTINGS_KEY 1
-
-// Define our settings struct
-typedef struct ClaySettings 
-{
-  bool color;
-  bool HREnabled;
-  bool DateEnabled;
-  bool itis;
-  bool youare;
-  bool align;
-  bool roughly;
-  bool digital;
-  int slider[5];
-  char label[6][20];
-} ClaySettings;
-
-static ClaySettings settings;
-
-// Save the settings to persistent storage
-static void prv_save_settings() 
-{
-  persist_write_data(SETTINGS_KEY, &settings, sizeof(settings));
-}
-
-// Initialize the default settings
-static void prv_default_settings() 
-{
-  settings.color = true;
-  settings.HREnabled = false;
-  settings.DateEnabled = true;
-  settings.itis = true;
-  settings.youare = true;
-  settings.align = true;
-  settings.roughly = true;
-  settings.digital = true;
-  settings.slider[0] = 120;
-  settings.slider[1] = 100;
-  settings.slider[2] = 80;
-  settings.slider[3] = 60;
-  settings.slider[4] = 40;
-  strcpy(settings.label[0], "breathless");
-  strcpy(settings.label[1], "over excited");
-  strcpy(settings.label[2], "excited");
-  strcpy(settings.label[3], "calm");
-  strcpy(settings.label[4], "sleepy");
-  strcpy(settings.label[5], "flatline");
-}
-
-// Read settings from persistent storage
-static void prv_load_settings() 
-{
-  // Load the default settings
-  prv_default_settings();
-  // Read settings from persistent storage, if they exist
-  persist_read_data(SETTINGS_KEY, &settings, sizeof(settings));
-}
-
-static void prv_inbox_received_handler(DictionaryIterator *iter, void *context) 
-{
-  Tuple *slider = dict_find(iter, MESSAGE_KEY_color);
-  if (slider)
-    settings.color = slider->value->uint8 > 0;
-  
-  slider = dict_find(iter, MESSAGE_KEY_hr);
-  if (slider)
-    settings.HREnabled = slider->value->uint8 > 0;
-  
-  slider = dict_find(iter, MESSAGE_KEY_date);
-  if (slider)
-    settings.DateEnabled = slider->value->uint8 > 0;
-  
-  slider = dict_find(iter, MESSAGE_KEY_itis);
-  if (slider)
-    settings.itis = slider->value->uint8 > 0;
-
-  slider = dict_find(iter, MESSAGE_KEY_youare);
-  if (slider)
-    settings.youare = slider->value->uint8 > 0;
-
-  slider = dict_find(iter, MESSAGE_KEY_align);
-  if (slider)
-    settings.align = slider->value->uint8 > 0;
-  
-  slider = dict_find(iter, MESSAGE_KEY_roughly);
-  if (slider)
-    settings.roughly = slider->value->uint8 > 0;
-  
-  slider = dict_find(iter, MESSAGE_KEY_digital);
-  if (slider)
-    settings.digital = slider->value->uint8 > 0;
-
-  const uint32_t sliderKeys[] = 
-  {
-    MESSAGE_KEY_slider0,
-    MESSAGE_KEY_slider1,
-    MESSAGE_KEY_slider2,
-    MESSAGE_KEY_slider3,
-    MESSAGE_KEY_slider4
-  };
-  for (int i = 0; i < 5; i++)
-  {
-    slider = dict_find(iter, sliderKeys[i]);
-    if (slider)
-      settings.slider[i] = slider->value->int32;
-  }
-  
-  const uint32_t labelKeys[] = 
-  {
-    MESSAGE_KEY_input0,
-    MESSAGE_KEY_input1,
-    MESSAGE_KEY_input2,
-    MESSAGE_KEY_input3,
-    MESSAGE_KEY_input4,
-    MESSAGE_KEY_input5
-  };
-  for (int i = 0; i < 6; i++)
-  {
-    slider = dict_find(iter, labelKeys[i]);
-    if (slider)
-      strcpy(settings.label[i], slider->value->cstring);
-  }
-  
-  prv_save_settings();
-}
-
-void prv_init(void) 
-{
-  // Open AppMessage connection
-  app_message_register_inbox_received(prv_inbox_received_handler);
-  app_message_open(256, 256);
-}
-
+#include "settings.h"
+#include "shortcuts.h"
 
 // variables -----------------------------
 static Window *s_window;
@@ -145,80 +12,47 @@ static GFont huge_font;
 static time_t lastTap;
 static bool realTime;
 static AppTimer *appTimer;
-static char digitalText[10];
 
-static const char* const HOUR[] = {
-  "twelve",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-  "eleven"
-};
-
-static const char* const VAGUE_SEASON[] = {
-  "Early",
-  "Mid",
-  "Late"
-};
-
-static const char* const SEASON[] = {
-  "winter",
-  "spring",
-  "summer",
-  "fall"
-};
-
-enum textLine
-{
-  ItIs = 0,
-  CenterHour,
-  BottomHour,
-  YouAre,
-  HrText,
-  DigitalHour,
-  DigitalHr
-};
+static char textCache[7][20];
 
 // -----------------------------
 
 static void setText(uint line, const char foo[])
 {
-  text_layer_set_text(s_text_lines[line], foo);
+  strcpy(textCache[line], foo);
+  text_layer_set_text(s_text_lines[line], textCache[line]);
 }
 
 static void redraw_date(int day, int month) 
 {
-  char* postText = "                                ";
+  ClaySettings settings = getSettings();
+  if (!settings.DateEnabled)
+    return;
+
+  char* dateText = "                                ";
   if (realTime)
   {
     char day_text[3];
     snprintf(day_text, sizeof(day_text), "%02u", day);
-    char month_text[3];
-    snprintf(month_text, sizeof(month_text), "%02u", month);
-    strcpy(postText, month_text);
-    strcat(postText, "\\/");
-    strcat(postText, day_text);
-    setText(DigitalHr, postText);
+    strcpy(dateText, "    ");
+    strcat(dateText, MONTH[month]);
+    strcat(dateText, " ");
+    strcat(dateText, day_text);
+    setText(DigitalDate, dateText);
   }
   else
   {
-    int adjustedMonth = (month + 11) % 12;
-    strcpy(postText, VAGUE_SEASON[adjustedMonth % 3]);
-    strcat(postText, " ");
-    strcat(postText, SEASON[adjustedMonth / 4]);
-    setText(DigitalHr, postText);
+    int adjustedMonth = (month + 1) % 12;
+    strcpy(dateText, VAGUE_SEASON[adjustedMonth % 3]);
+    strcat(dateText, " ");
+    strcat(dateText, SEASON[adjustedMonth / 4]);
+    setText(Date, dateText);
   }
 }
 
 static void redraw_time(int tm_hour, int tm_min) 
 {
+  ClaySettings settings = getSettings();
   if (realTime)
   {
     for (int i = 0; i < 3; i++)
@@ -228,6 +62,7 @@ static void redraw_time(int tm_hour, int tm_min)
     char min_text[3];
     snprintf(hour_text, sizeof(hour_text), "%02u", tm_hour);
     snprintf(min_text, sizeof(min_text), "%02u", tm_min);
+    char* digitalText = "                                ";
     strcpy(digitalText, hour_text);
     strcat(digitalText, ":");
     strcat(digitalText, min_text);
@@ -343,22 +178,23 @@ static void redraw_time(int tm_hour, int tm_min)
         setText(DigitalHr, "");
       }
   #else
-      {
-        setText(YouAre, "");
-        setText(HrText, "");
-        setText(DigitalHr, "");
-      }
+      // {
+      //   setText(YouAre, "");
+      //   setText(HrText, "");
+      //   setText(DigitalHr, "");
+      // }
   #endif
 }
 
 static void handle_minute_tick(struct tm *tick_time, TimeUnits units_changed) 
 {
   redraw_time(tick_time->tm_hour, tick_time->tm_min);
-  // redraw_date(tick_time->tm_mday, tick_time->tm_mon);
+  redraw_date(tick_time->tm_mday, tick_time->tm_mon);
 }
 
 static TextLayer* setupTextLayer(const GRect* rect, const GFont* font)
 {
+  ClaySettings settings = getSettings();
   TextLayer* layer = text_layer_create(*rect);
 	text_layer_set_text_color(layer, settings.color ? GColorBlack : GColorWhite);
   text_layer_set_background_color(layer, GColorClear);
@@ -383,36 +219,37 @@ static void load(Window* window)
   
   const int left = bounds.origin.x + 3;
   const int width = bounds.size.w - 6;
+  ClaySettings settings = getSettings();
   window_set_background_color(s_window, settings.color ? GColorWhite : GColorBlack);
   const int heightVar = bounds.size.h/2 - totalHeight;
   // Create a text layer and set the text
   const GRect topTextRect = GRect(left, heightVar, width, fontHeight + 2);
-	s_text_lines[0] = setupTextLayer(&topTextRect, &lg_font[0]);
+	s_text_lines[ItIs] = setupTextLayer(&topTextRect, &lg_font[0]);
   
   // Create an "almost" layer and set the text
   const GRect almostTextRect = GRect(left, heightVar + fontHeight * 1.1, width, fontHeight + 2);
-	s_text_lines[1] = setupTextLayer(&almostTextRect, &lg_font[1]);
+	s_text_lines[CenterHour] = setupTextLayer(&almostTextRect, &lg_font[1]);
   
   // Create a hour layer and set the text
   const GRect hourTextRect = GRect(left, heightVar + fontHeight * 2.2, width, fontHeight + 2 + 4);
-	s_text_lines[2] = setupTextLayer(&hourTextRect, &lg_font[2]);
+	s_text_lines[BottomHour] = setupTextLayer(&hourTextRect, &lg_font[2]);
   
     // Create a hr layer and set the text
   const GRect hrTextRect = GRect(left, bounds.size.h * 0.8 - 14 , width, fontHeight);
-	s_text_lines[3] = setupTextLayer(&hrTextRect, &sm_font);
+	s_text_lines[YouAre] = setupTextLayer(&hrTextRect, &sm_font);
   
   const GRect youareTextRect = GRect(left, bounds.size.h * 0.8, width, fontHeight);
-	s_text_lines[4] = setupTextLayer(&youareTextRect, &sm_font);
+	s_text_lines[HrText] = setupTextLayer(&youareTextRect, &sm_font);
   
   const GRect digitTextRect = GRect(left, bounds.size.h * 0.2, width, 70);
-	s_text_lines[5] = setupTextLayer(&digitTextRect, &huge_font);
+	s_text_lines[DigitalHour] = setupTextLayer(&digitTextRect, &huge_font);
   
   const GRect digitHrRect = GRect(left, bounds.size.h * 0.8 - 14, width, fontHeight * 2.2);
-	s_text_lines[6] = setupTextLayer(&digitHrRect, &lg_font[2]);
+	s_text_lines[DigitalHr] = setupTextLayer(&digitHrRect, &lg_font[2]);
   
-  text_layer_set_text(s_text_lines[1], "vague text");
-  text_layer_set_text(s_text_lines[2], "with hr");
-  text_layer_set_text(s_text_lines[3], "and date");
+  text_layer_set_text(s_text_lines[CenterHour], "vague text");
+  text_layer_set_text(s_text_lines[BottomHour], "with hr");
+  // text_layer_set_text(s_text_lines[YouAre], "and date");
   
 	// Add the text layer to the window
   for (int i = 0; i < 7; i++)
@@ -453,6 +290,7 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction)
   const time_t currTap = time(NULL);
   const time_t secPassed = currTap - lastTap;    
   lastTap = currTap;
+  ClaySettings settings = getSettings();
   if (secPassed < 2 && settings.digital)
   {
     if (appTimer)
@@ -465,8 +303,7 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction)
     prevMin = -1;
     struct tm* currTm = localtime(&currTap);
     redraw_time(currTm->tm_hour, currTm->tm_min);
-    if (settings.DateEnabled)
-      redraw_date(currTm->tm_mday, currTm->tm_mon);
+    redraw_date(currTm->tm_mday, currTm->tm_mon);
     
     // start timer to revert back to text
     if (realTime)
@@ -478,8 +315,8 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction)
 
 static void init(void)
 {
-  prv_load_settings();
-  tick_timer_service_subscribe(MINUTE_UNIT, &handle_minute_tick);
+  prv_load_settings_wrapper();
+  tick_timer_service_subscribe(MONTH_UNIT | MINUTE_UNIT, &handle_minute_tick);
   accel_tap_service_subscribe(accel_tap_handler);
   
   // Create a window and get information about the window
