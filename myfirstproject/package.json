@@ -1,7 +1,7 @@
 {
     "author": "neo@melekzek.com",
     "dependencies": {
-        "pebble-clay": "^1.0.2"
+        "pebble-clay": "^1.0.4"
     },
     "keywords": [],
     "name": "vague-text-based-with-health",
@@ -10,11 +10,12 @@
             "configurable",
             "health"
         ],
-        "displayName": "vague text based with health",
+        "displayName": "vague text based with date and health",
         "enableMultiJS": true,
         "messageKeys": [
             "color",
             "hr",
+            "date",
             "slider0",
             "slider1",
             "slider2",
@@ -43,34 +44,34 @@
                 },
                 {
                     "characterRegex": "[0-9:]",
-                    "file": "fonts/balooHuge",
+                    "file": "fonts/balooHuge.ttf",
                     "name": "FONT_BALOO_52",
                     "targetPlatforms": null,
                     "type": "font"
                 },
                 {
                     "characterRegex": "[a-z]",
-                    "file": "fonts/baloo18",
+                    "file": "fonts/baloo18.ttf",
                     "name": "FONT_BALOO_20",
                     "targetPlatforms": null,
                     "type": "font"
                 },
                 {
                     "characterRegex": "[a-z]",
-                    "file": "fonts/baloo20",
+                    "file": "fonts/baloo20.ttf",
                     "name": "FONT_BALOO_22",
                     "targetPlatforms": null,
                     "type": "font"
                 },
                 {
-                    "file": "fonts/baloo_small",
+                    "file": "fonts/baloo_small.ttf",
                     "name": "FONT_BALOO_14",
                     "targetPlatforms": null,
                     "type": "font"
                 },
                 {
                     "characterRegex": "[a-z\\:0-9]",
-                    "file": "fonts/baloo",
+                    "file": "fonts/baloo.ttf",
                     "name": "FONT_BALOO_26",
                     "targetPlatforms": null,
                     "trackingAdjust": 1,
@@ -89,5 +90,5 @@
             "watchface": true
         }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
 }

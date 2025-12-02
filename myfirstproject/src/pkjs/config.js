@@ -33,6 +33,12 @@ module.exports = [
     "label": "Enable hearthrate",
     "defaultValue": true
   },
+    {
+    "type": "toggle",
+    "messageKey": "date",
+    "label": "Enable vague date",
+    "defaultValue": false
+  },
   {
     "type": "toggle",
     "messageKey": "itis",

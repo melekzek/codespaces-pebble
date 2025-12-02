@@ -8,6 +8,7 @@ typedef struct ClaySettings
 {
   bool color;
   bool HREnabled;
+  bool DateEnabled;
   bool itis;
   bool youare;
   bool align;
@@ -17,7 +18,6 @@ typedef struct ClaySettings
   char label[6][20];
 } ClaySettings;
 
-// An instance of the struct
 static ClaySettings settings;
 
 // Save the settings to persistent storage
@@ -30,7 +30,8 @@ static void prv_save_settings()
 static void prv_default_settings() 
 {
   settings.color = true;
-  settings.HREnabled = true;
+  settings.HREnabled = false;
+  settings.DateEnabled = true;
   settings.itis = true;
   settings.youare = true;
   settings.align = true;
@@ -67,6 +68,10 @@ static void prv_inbox_received_handler(DictionaryIterator *iter, void *context)
   slider = dict_find(iter, MESSAGE_KEY_hr);
   if (slider)
     settings.HREnabled = slider->value->uint8 > 0;
+  
+  slider = dict_find(iter, MESSAGE_KEY_date);
+  if (slider)
+    settings.DateEnabled = slider->value->uint8 > 0;
   
   slider = dict_find(iter, MESSAGE_KEY_itis);
   if (slider)
@@ -157,6 +162,19 @@ static const char* const HOUR[] = {
   "eleven"
 };
 
+static const char* const VAGUE_SEASON[] = {
+  "Early",
+  "Mid",
+  "Late"
+};
+
+static const char* const SEASON[] = {
+  "winter",
+  "spring",
+  "summer",
+  "fall"
+};
+
 enum textLine
 {
   ItIs = 0,
@@ -173,6 +191,30 @@ enum textLine
 static void setText(uint line, const char foo[])
 {
   text_layer_set_text(s_text_lines[line], foo);
+}
+
+static void redraw_date(int day, int month) 
+{
+  char* postText = "                                ";
+  if (realTime)
+  {
+    char day_text[3];
+    snprintf(day_text, sizeof(day_text), "%02u", day);
+    char month_text[3];
+    snprintf(month_text, sizeof(month_text), "%02u", month);
+    strcpy(postText, month_text);
+    strcat(postText, "\\/");
+    strcat(postText, day_text);
+    setText(DigitalHr, postText);
+  }
+  else
+  {
+    int adjustedMonth = (month + 11) % 12;
+    strcpy(postText, VAGUE_SEASON[adjustedMonth % 3]);
+    strcat(postText, " ");
+    strcat(postText, SEASON[adjustedMonth / 4]);
+    setText(DigitalHr, postText);
+  }
 }
 
 static void redraw_time(int tm_hour, int tm_min) 
@@ -300,12 +342,19 @@ static void redraw_time(int tm_hour, int tm_min)
         setText(HrText, "");
         setText(DigitalHr, "");
       }
+  #else
+      {
+        setText(YouAre, "");
+        setText(HrText, "");
+        setText(DigitalHr, "");
+      }
   #endif
 }
 
 static void handle_minute_tick(struct tm *tick_time, TimeUnits units_changed) 
 {
   redraw_time(tick_time->tm_hour, tick_time->tm_min);
+  // redraw_date(tick_time->tm_mday, tick_time->tm_mon);
 }
 
 static TextLayer* setupTextLayer(const GRect* rect, const GFont* font)
@@ -363,6 +412,7 @@ static void load(Window* window)
   
   text_layer_set_text(s_text_lines[1], "vague text");
   text_layer_set_text(s_text_lines[2], "with hr");
+  text_layer_set_text(s_text_lines[3], "and date");
   
 	// Add the text layer to the window
   for (int i = 0; i < 7; i++)
@@ -395,6 +445,7 @@ static void timerCallback(void *data)
   const time_t currTap = time(NULL);
   struct tm* currTm = localtime(&currTap);
   redraw_time(currTm->tm_hour, currTm->tm_min);
+  redraw_date(currTm->tm_mday, currTm->tm_mon);
 }
 
 static void accel_tap_handler(AccelAxisType axis, int32_t direction)
@@ -414,6 +465,8 @@ static void accel_tap_handler(AccelAxisType axis, int32_t direction)
     prevMin = -1;
     struct tm* currTm = localtime(&currTap);
     redraw_time(currTm->tm_hour, currTm->tm_min);
+    if (settings.DateEnabled)
+      redraw_date(currTm->tm_mday, currTm->tm_mon);
     
     // start timer to revert back to text
     if (realTime)
